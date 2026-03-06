@@ -1,0 +1,27 @@
+# !! PyTorch nightly CUDA 12.8 requis pour RTX 5070/5080 (Blackwell sm_120)
+# Installation :
+#   pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
+# NE PAS installer via pip install -r requirements.txt pour torch
+
+# Web
+fastapi==0.135.1
+uvicorn[standard]==0.41.0
+python-multipart==0.0.22
+
+# Download
+yt-dlp>=2026.3.3
+
+# Transcription GPU (CTranslate2 - Blackwell compatible)
+faster-whisper==1.2.1
+
+# Diarization
+pyannote.audio==3.3.2
+
+# Face tracking / Smart crop
+mediapipe==0.10.32
+
+# Subtitles
+pysubs2==1.8.0
+
+# Utils
+python-dotenv==1.2.2

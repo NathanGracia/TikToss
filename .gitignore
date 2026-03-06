@@ -1,0 +1,59 @@
+# ── Secrets ──────────────────────────────────────────────────
+.env
+*.env.*
+!.env.example
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── Virtualenv ───────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Outputs (generated clips, tmp files) ─────────────────────
+outputs/
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.ass
+*.srt
+*.vtt
+*.wav
+*.mp3
+
+# ── Test artifacts ───────────────────────────────────────────
+test_color*
+
+# ── Internal docs ────────────────────────────────────────────
+CLAUDE.md
+white_paper.txt
+
+# ── OS ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editors ──────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Models cache (HuggingFace, etc.) ─────────────────────────
+.cache/
+models/
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log

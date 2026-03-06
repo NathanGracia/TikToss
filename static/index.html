@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikToss</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff4d4d'/%3E%3Ctext x='16' y='24' font-family='Impact%2Csans-serif' font-size='22' font-weight='900' fill='white' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #ff4d4d;
+      --red-dark: #e03c3c;
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --orange: #f97316;
+      --bg: #0f0f0f;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --muted: #888;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: #f0f0f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+    #progressScreen.active {
+      display: flex; align-items: center; justify-content: center;
+      min-height: calc(100vh - 4rem);
+    }
+    #formScreen.active {
+      display: flex; flex-direction: column; align-items: center;
+      min-height: calc(100vh - 4rem); padding: max(2.5rem, 8vh) 1rem 3rem;
+      gap: 1.5rem;
+    }
+    #formScreen.active .card { width: 100%; max-width: 480px; }
+
+    /* ── FORM ───────────────────────────────────────────────── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 2.5rem; width: 100%; max-width: 560px;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 0.2rem; }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group > label {
+      display: block; font-size: 0.78rem; color: #aaa;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.45rem;
+    }
+    input[type="text"] {
+      width: 100%; padding: 0.75rem 1rem; background: #111;
+      border: 1px solid #333; border-radius: 8px; color: #f0f0f0;
+      font-size: 1rem; outline: none; transition: border-color 0.2s;
+    }
+    input[type="text"]:focus { border-color: var(--red); }
+
+    .slider-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.6rem; }
+    .slider-label { font-size: 0.82rem; color: #aaa; white-space: nowrap; min-width: 55px; }
+    input[type="range"] { flex:1; padding:0; background:transparent; border:none; accent-color:var(--red); cursor:pointer; }
+    .threshold-val { font-size: 0.9rem; font-weight: 700; color: var(--red); min-width: 2.5rem; text-align: right; }
+    .threshold-hint { font-size: 0.75rem; color: #555; margin-top: 0.25rem; }
+
+    /* ── BUTTONS ────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      padding: 0.7rem 1.4rem; border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, border-color 0.15s; white-space: nowrap;
+    }
+    .btn-red    { background: var(--red);    color: #fff; }
+    .btn-red:hover:not(:disabled)    { background: var(--red-dark); }
+    .btn-green  { background: var(--green);  color: #fff; }
+    .btn-green:hover:not(:disabled)  { background: var(--green-dark); }
+    .btn-orange { background: var(--orange); color: #fff; }
+    .btn-orange:hover:not(:disabled) { background: #ea6a0a; }
+    .btn-ghost  { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled)  { color: #f0f0f0; border-color: #555; }
+    .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.76rem; border-radius: 6px; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-full { width: 100%; }
+
+    /* ── PROGRESS ───────────────────────────────────────────── */
+    .progress-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 2.5rem; width: 100%; max-width: 540px;
+    }
+    .progress-card h2 { margin-bottom: 0.2rem; }
+    .progress-card .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    .progress-bar-wrap { background: #222; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 0.6rem; }
+    .progress-fill { height: 100%; background: var(--red); border-radius: 999px; transition: width 0.5s ease; width: 0%; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; }
+    #progressEta { color: #aaa; font-weight: 500; }
+    .progress-step { font-size: 0.92rem; color: #ccc; font-weight: 500; margin-bottom: 1.25rem; min-height: 1.3em; }
+    .step-log { border-top: 1px solid var(--border); padding-top: 0.85rem; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.3rem; }
+    .log-entry { display: flex; gap: 0.6rem; font-size: 0.76rem; color: #555; }
+    .log-entry.latest { color: #888; }
+    .log-time { color: #444; font-variant-numeric: tabular-nums; min-width: 2.5rem; flex-shrink: 0; }
+
+    /* ── REVIEW HEADER ──────────────────────────────────────── */
+    .review-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;
+    }
+    .review-header h2 { font-size: 1.35rem; }
+    .review-header p  { font-size: 0.83rem; color: var(--muted); margin-top: 0.25rem; }
+    .review-header-actions { display: flex; align-items: center; gap: 0.6rem; }
+    .link-btn { background: none; border: none; color: var(--muted); font-size: 0.82rem; cursor: pointer; text-decoration: underline; padding: 0; }
+    .link-btn:hover { color: #f0f0f0; }
+
+    /* ── CLIP GRID ──────────────────────────────────────────── */
+    .clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.5rem; }
+
+    .clip-card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 12px;
+      overflow: hidden; transition: border-color 0.2s, opacity 0.25s; position: relative;
+    }
+    .clip-card.selected  { border-color: var(--red); }
+    .clip-card.deselected { opacity: 0.3; border-color: var(--border); }
+    .clip-card.pending   { border-color: var(--orange) !important; }
+
+    .clip-video-wrap { position: relative; background: #000; }
+    .clip-video-wrap video { width: 100%; display: block; aspect-ratio: 9/16; object-fit: cover; }
+
+    .clip-checkbox-wrap { position: absolute; top: 0.65rem; right: 0.65rem; z-index: 10; }
+    .clip-checkbox-wrap input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--red); cursor: pointer; }
+
+    /* Pending badge on video */
+    .pending-badge {
+      position: absolute; bottom: 0.6rem; left: 0.6rem; z-index: 10;
+      background: var(--orange); color: #fff; font-size: 0.7rem; font-weight: 700;
+      padding: 0.2rem 0.5rem; border-radius: 4px; display: none; text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .clip-card.pending .pending-badge { display: block; }
+
+    /* Processing overlay */
+    .clip-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.72); z-index: 20;
+      display: none; align-items: center; justify-content: center; border-radius: 10px;
+      font-size: 0.88rem; color: #f0f0f0; font-weight: 600; flex-direction: column; gap: 0.5rem;
+    }
+    .clip-overlay.visible { display: flex; }
+    .spinner {
+      width: 24px; height: 24px; border: 3px solid #555; border-top-color: #f0f0f0;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── CLIP BODY ──────────────────────────────────────────── */
+    .clip-body { padding: 1rem 1.1rem 1.15rem; display: flex; flex-direction: column; gap: 0.8rem; }
+    .clip-num { font-size: 0.7rem; color: #555; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .field-label { font-size: 0.7rem; color: #555; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.3rem; }
+
+    /* Title chips */
+    .title-chips { display: flex; flex-direction: column; gap: 0.35rem; }
+    .title-chip {
+      padding: 0.45rem 0.75rem; background: #111; border: 1px solid #333; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 600; color: #888; cursor: pointer;
+      text-align: left; transition: border-color 0.12s, color 0.12s, background 0.12s;
+      text-transform: uppercase; line-height: 1.4;
+    }
+    .title-chip:hover:not(.active) { border-color: #555; color: #ccc; }
+    .title-chip.active { border-color: var(--red); color: #fff; background: rgba(255,77,77,0.08); }
+
+    .clip-title-input {
+      width: 100%; background: #111; border: 1px solid #333; border-radius: 6px;
+      color: #f0f0f0; font-size: 0.9rem; font-weight: 600; padding: 0.5rem 0.75rem;
+      text-transform: uppercase; outline: none; transition: border-color 0.15s;
+    }
+    .clip-title-input:focus { border-color: var(--red); }
+    .clip-title-input.custom { border-color: #666; }
+
+    /* ── EXTENSION CONTROLS ─────────────────────────────────── */
+    .ext-section { }
+    .ext-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.3rem; }
+
+    .ext-col {
+      background: #111; border: 1px solid #2e2e2e; border-radius: 8px;
+      padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.45rem;
+    }
+    .ext-col-label {
+      font-size: 0.68rem; color: #666; text-transform: uppercase;
+      letter-spacing: 0.05em; font-weight: 600;
+    }
+    .ext-col-btns { display: flex; gap: 0.3rem; }
+    .ext-col-btns .btn-sm {
+      flex: 1; padding: 0.28rem 0; font-size: 0.75rem;
+    }
+    .ext-val {
+      font-size: 0.78rem; font-weight: 700; min-height: 1em;
+      color: #555; transition: color 0.15s;
+    }
+    .ext-val.nonzero { color: var(--orange); }
+
+    /* ── FINALIZE BAR ───────────────────────────────────────── */
+    .finalize-bar {
+      position: sticky; bottom: 1.5rem; margin-top: 2rem;
+      background: #1e1e1e; border: 1px solid #333; border-radius: 12px;
+      padding: 1rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 0.75rem; flex-wrap: wrap;
+    }
+    .finalize-left  { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .finalize-right { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+    .finalize-count { font-size: 0.88rem; color: var(--muted); white-space: nowrap; }
+    .finalize-count strong { color: #f0f0f0; }
+
+    /* Parts toggle (inline in finalize bar) */
+    .parts-toggle {
+      display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: #aaa;
+      cursor: pointer; padding: 0.4rem 0.75rem;
+      border: 1px solid var(--border); border-radius: 8px;
+      transition: border-color 0.15s, color 0.15s; user-select: none;
+      white-space: nowrap;
+    }
+    .parts-toggle:hover { border-color: #555; color: #f0f0f0; }
+    .parts-toggle.on { border-color: var(--red); color: var(--red); }
+    .parts-toggle input { accent-color: var(--red); cursor: pointer; pointer-events: none; }
+
+    .parts-badge { font-size: 0.75rem; color: var(--red); font-weight: 600; display: none; }
+    .parts-badge.visible { display: block; }
+
+    #finalizeStatus { font-size: 0.82rem; color: var(--muted); }
+
+    .error-inline { color: #f87171; font-size: 0.9rem; margin-top: 1rem; display: none; }
+
+    /* ── HISTORY ────────────────────────────────────────────── */
+    #historySection {
+      width: 100%; max-width: 480px; display: none; flex-direction: column; gap: 0.75rem;
+    }
+    #historySection.visible { display: flex; }
+    .history-header {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .history-header h4 { font-size: 0.9rem; color: var(--muted); margin: 0; font-weight: 500; }
+    .history-clear-btn {
+      background: none; border: none; color: #555; font-size: 0.78rem; cursor: pointer; padding: 0;
+    }
+    .history-clear-btn:hover { color: #f87171; }
+    .history-entry {
+      background: var(--card); border: 1px solid #2a2a2a; border-radius: 10px;
+      padding: 0.8rem 1rem; display: flex; align-items: center; gap: 0.85rem;
+    }
+    .history-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .history-dot.done   { background: #4ade80; }
+    .history-dot.review { background: #fb923c; }
+    .history-dot.dead   { background: #555; }
+    .history-info { flex: 1; min-width: 0; }
+    .history-title {
+      font-size: 0.88rem; color: #e0e0e0; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .history-meta { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+    .history-resume-btn {
+      background: #2a2a2a; border: 1px solid #3a3a3a; color: #ccc;
+      border-radius: 7px; padding: 0.35rem 0.8rem; font-size: 0.78rem; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .history-resume-btn:hover { background: #333; color: #fff; }
+    .history-resume-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── CAPTION PANEL ──────────────────────────────────────── */
+    .caption-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 110; display: none; align-items: flex-start; justify-content: center;
+      padding: 2rem 1rem; overflow-y: auto; backdrop-filter: blur(4px);
+    }
+    .caption-backdrop.visible { display: flex; }
+    .caption-panel {
+      background: var(--card); border: 1px solid #333; border-radius: 16px;
+      padding: 2rem; width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .caption-panel-header { display: flex; align-items: center; justify-content: space-between; }
+    .caption-panel-header h3 { font-size: 1.15rem; margin: 0; }
+    .caption-panel-header .close-btn {
+      background: #333; border: none; color: #ccc; border-radius: 8px;
+      padding: 0.4rem 0.75rem; cursor: pointer; font-size: 0.85rem;
+    }
+    .caption-panel-header .close-btn:hover { background: #444; color: #fff; }
+    .caption-card {
+      background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 1rem;
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+    .caption-card-title {
+      font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .caption-card-title strong { color: #e0e0e0; font-size: 0.92rem; }
+    .caption-textarea {
+      width: 100%; box-sizing: border-box;
+      background: #111; border: 1px solid #333; border-radius: 8px;
+      color: #e0e0e0; font-size: 0.85rem; line-height: 1.55;
+      padding: 0.75rem; resize: vertical; min-height: 110px; font-family: inherit;
+    }
+    .caption-textarea:focus { outline: 1px solid #555; }
+    .copy-btn {
+      align-self: flex-end; background: #2a2a2a; border: 1px solid #444;
+      color: #ccc; border-radius: 8px; padding: 0.4rem 1rem;
+      cursor: pointer; font-size: 0.82rem; transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #3a3a3a; color: #fff; }
+    .copy-btn.copied { background: #1a4a2a; border-color: #2d7a45; color: #4ade80; }
+
+    /* ── APPLY MODAL ────────────────────────────────────────── */
+    .apply-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      z-index: 100; display: none; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .apply-backdrop.visible { display: flex; }
+
+    .apply-modal {
+      background: var(--card); border: 1px solid #333; border-radius: 14px;
+      padding: 2rem; width: 100%; max-width: 480px; margin: 1rem;
+    }
+    .apply-modal h3 { font-size: 1.1rem; margin-bottom: 0.2rem; }
+    .apply-modal .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 1.5rem; }
+
+    .apply-clip-list {
+      display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem;
+    }
+    .apply-clip-row {
+      display: flex; align-items: center; gap: 0.6rem;
+      font-size: 0.82rem; color: #666;
+    }
+    .apply-clip-row.active { color: #f0f0f0; }
+    .apply-clip-row.done   { color: #22c55e; }
+    .apply-clip-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #333; flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .apply-clip-row.active .apply-clip-dot { background: var(--orange); animation: pulse 1s infinite; }
+    .apply-clip-row.done   .apply-clip-dot { background: #22c55e; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .apply-step-text {
+      font-size: 0.82rem; color: #aaa; min-height: 1.2em; margin-bottom: 0.6rem;
+      font-style: italic;
+    }
+
+    /* ── APPLIED BADGES ─────────────────────────────────────── */
+    .applied-tags {
+      display: none; flex-wrap: wrap; gap: 0.3rem;
+    }
+    .applied-tags.visible { display: flex; }
+    .change-tag {
+      font-size: 0.7rem; font-weight: 600; padding: 0.2rem 0.5rem;
+      border-radius: 4px; background: rgba(34,197,94,0.12);
+      color: #22c55e; border: 1px solid rgba(34,197,94,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── FORM ────────────────────────────────────────────────── -->
+  <div id="formScreen" class="screen active">
+    <div class="card">
+      <h1 style="margin-bottom:0.2rem">TikToss</h1>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:2rem">Colle une URL YouTube, récupère des clips TikTok.</p>
+      <div class="form-group">
+        <label for="url">URL YouTube</label>
+        <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..." />
+      </div>
+      <div class="form-group">
+        <label>Paramètres de détection</label>
+        <div class="slider-row">
+          <span class="slider-label">Trigger</span>
+          <input type="range" id="trigger" min="0.4" max="0.95" step="0.05" value="0.8"
+                 oninput="triggerVal.textContent = parseFloat(this.value).toFixed(2)" />
+          <span class="threshold-val" id="triggerVal">0.80</span>
+        </div>
+        <p class="threshold-hint">Seuil d'activation — haut = uniquement les pics majeurs</p>
+        <div class="slider-row" style="margin-top:0.6rem">
+          <span class="slider-label">Sustain</span>
+          <input type="range" id="sustain" min="0.1" max="0.7" step="0.05" value="0.4"
+                 oninput="sustainVal.textContent = parseFloat(this.value).toFixed(2)" />
+          <span class="threshold-val" id="sustainVal">0.40</span>
+        </div>
+        <p class="threshold-hint">Seuil de maintien — bas = clips plus longs</p>
+      </div>
+      <label class="parts-toggle" id="partsToggleForm" onclick="togglePartsForm(event)" style="margin-bottom:1rem; width:100%; justify-content:center;">
+        <input type="checkbox" id="partsChkForm" />
+        Numéroter les parties
+      </label>
+
+      <button class="btn btn-red btn-full" id="startBtn" onclick="startJob()">Générer les clips</button>
+      <p class="error-inline" id="errorMsg"></p>
+    </div>
+
+    <!-- historique des jobs -->
+    <div id="historySection">
+      <div class="history-header">
+        <h4>Jobs récents</h4>
+        <button class="history-clear-btn" onclick="clearHistory()">Effacer l'historique</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- ── PROGRESS ────────────────────────────────────────────── -->
+  <div id="progressScreen" class="screen">
+    <div class="progress-card">
+      <h2>Traitement en cours</h2>
+      <p class="sub">La pipeline tourne sur votre GPU local.</p>
+      <div class="progress-bar-wrap">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progressPct">0 %</span>
+        <span id="progressEta"></span>
+      </div>
+      <p class="progress-step" id="progressStep">Initialisation...</p>
+      <div class="step-log" id="stepLog"></div>
+    </div>
+  </div>
+
+  <!-- ── REVIEW ──────────────────────────────────────────────── -->
+  <div id="reviewScreen" class="screen">
+    <div class="review-header">
+      <div>
+        <h2>Revue des clips</h2>
+        <p>Ajuste les titres et la durée de chaque clip, puis applique les changements avant de télécharger.</p>
+      </div>
+      <div class="review-header-actions">
+        <button class="link-btn" onclick="selectAll(true)">Tout sélectionner</button>
+        <button class="link-btn" onclick="selectAll(false)">Tout désélectionner</button>
+      </div>
+    </div>
+
+    <div class="clips-grid" id="clipsGrid"></div>
+
+    <!-- ── APPLY MODAL ──────────────────────────────────────── -->
+    <div class="apply-backdrop" id="applyBackdrop">
+      <div class="apply-modal">
+        <h3>Application des changements</h3>
+        <p class="sub" id="applyModalSub">Traitement en cours...</p>
+
+        <div class="apply-clip-list" id="applyClipList"></div>
+
+        <p class="apply-step-text" id="applyStepText"></p>
+
+        <div class="progress-bar-wrap">
+          <div class="progress-fill" id="applyProgressFill"></div>
+        </div>
+        <div class="progress-meta" style="margin-top:0.5rem">
+          <span id="applyProgressPct">0 %</span>
+          <span id="applyEta"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FINALIZE BAR ─────────────────────────────────────── -->
+    <div class="finalize-bar">
+      <div class="finalize-left">
+        <p class="finalize-count"><strong id="selectedCount">0</strong> clip(s) sélectionné(s)</p>
+        <label class="parts-toggle" id="partsToggle" onclick="toggleParts(event)">
+          <input type="checkbox" id="partsChk" />
+          Numéroter les parties
+        </label>
+      </div>
+      <div class="finalize-right">
+        <span id="finalizeStatus"></span>
+        <button class="btn btn-orange" id="applyBtn" onclick="applyAll()" disabled>
+          Appliquer les changements
+        </button>
+        <button class="btn btn-green" id="finalizeBtn" onclick="finalize()" disabled>
+          Télécharger la sélection
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── ETA LEARNING ────────────────────────────────────────
+    const ETA_KEY = 'tiktoss_eta_history';
+    const ETA_MAX = 20;
+
+    function etaHistory() {
+      try { return JSON.parse(localStorage.getItem(ETA_KEY) || '[]'); } catch { return []; }
+    }
+    function saveRun(pts) {
+      if (pts.length < 2) return;
+      const h = etaHistory();
+      h.push({ pts, total: pts[pts.length - 1].elapsed });
+      if (h.length > ETA_MAX) h.shift();
+      localStorage.setItem(ETA_KEY, JSON.stringify(h));
+    }
+    function predictRemaining(pct, elapsed) {
+      if (pct <= 0) return null;
+      const hist = etaHistory();
+      if (hist.length >= 2) {
+        const preds = [];
+        for (const run of hist) {
+          let lo = null, hi = null;
+          for (const p of run.pts) {
+            if (p.pct <= pct) lo = p;
+            if (p.pct >= pct && !hi) hi = p;
+          }
+          if (!lo || !hi || lo.pct === hi.pct) continue;
+          const t = (pct - lo.pct) / (hi.pct - lo.pct);
+          const elAtPct = lo.elapsed + t * (hi.elapsed - lo.elapsed);
+          const rem = run.total - elAtPct;
+          if (rem > 0) preds.push(rem);
+        }
+        if (preds.length >= 2) {
+          let wSum = 0, wVal = 0;
+          preds.forEach((p, i) => { const w = i + 1; wSum += w; wVal += w * p; });
+          return wVal / wSum;
+        }
+      }
+      return elapsed * (100 / pct - 1);
+    }
+
+    // ── HISTORY ──────────────────────────────────────────────
+    const HISTORY_KEY = 'tiktoss_jobs';
+    const HISTORY_MAX = 15;
+
+    function loadHistoryData() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveHistoryData(entries) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+    }
+    function upsertHistory(entry) {
+      const entries = loadHistoryData().filter(e => e.job_id !== entry.job_id);
+      entries.unshift(entry);
+      saveHistoryData(entries.slice(0, HISTORY_MAX));
+    }
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const entries = loadHistoryData();
+      const section = document.getElementById('historySection');
+      const list    = document.getElementById('historyList');
+      if (!entries.length) { section.classList.remove('visible'); return; }
+      section.classList.add('visible');
+      list.innerHTML = '';
+      entries.forEach(e => {
+        const dotClass = e.status === 'done' ? 'done' : e.status === 'review' ? 'review' : 'dead';
+        const dateStr  = new Date(e.timestamp).toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+        const clips    = e.clip_count ? `${e.clip_count} clip${e.clip_count > 1 ? 's' : ''}` : '';
+        const row = document.createElement('div');
+        row.className = 'history-entry';
+        row.innerHTML = `
+          <div class="history-dot ${dotClass}"></div>
+          <div class="history-info">
+            <div class="history-title">${e.video_title || e.job_id}</div>
+            <div class="history-meta">${dateStr}${clips ? ' · ' + clips : ''}</div>
+          </div>
+          <button class="history-resume-btn" onclick="resumeJob('${e.job_id}', this)">Reprendre</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    async function resumeJob(jobId, btn) {
+      btn.disabled = true; btn.textContent = '...';
+      try {
+        const r = await fetch(`/status/${jobId}`);
+        if (!r.ok) throw new Error('Job introuvable');
+        const data = await r.json();
+        if (!data.clips || !data.clips.length) throw new Error('Pas de clips');
+        currentJobId = jobId;
+        upsertHistory({ job_id: jobId, video_title: data.video_title || jobId, clip_count: data.clips.length, timestamp: Date.now(), status: data.status });
+        showReview(data.clips);
+      } catch(e) {
+        btn.textContent = 'Expiré';
+        // marque comme mort dans l'historique
+        const entries = loadHistoryData().map(x => x.job_id === jobId ? {...x, status:'dead'} : x);
+        saveHistoryData(entries);
+        setTimeout(() => renderHistory(), 1500);
+      }
+    }
+
+    // ── STATE ────────────────────────────────────────────────
+    let pollInterval    = null;
+    let currentJobId    = null;
+    let clipsData       = [];
+    let runCheckpoints  = [];
+    // Per-clip pending changes: { clip_id: { ds, de, titleChanged } }
+    const pendingChanges = {};
+
+    // ── UTILS ────────────────────────────────────────────────
+    function show(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function fmt(s) {
+      s = Math.round(s);
+      if (s < 60) return `${s}s`;
+      const m = Math.floor(s / 60), r = s % 60;
+      return r > 0 ? `${m}m ${r}s` : `${m}m`;
+    }
+    function esc(s)     { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function escA(s)    { return (s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+    // ── START ────────────────────────────────────────────────
+    async function startJob() {
+      const url = document.getElementById('url').value.trim();
+      if (!url) return;
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('errorMsg').style.display = 'none';
+      const res = await fetch('/process', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          url,
+          trigger_threshold: parseFloat(document.getElementById('trigger').value),
+          sustain_threshold: parseFloat(document.getElementById('sustain').value),
+        }),
+      });
+      const { job_id } = await res.json();
+      currentJobId = job_id;
+      runCheckpoints = [];
+      show('progressScreen');
+      pollInterval = setInterval(() => pollStatus(job_id), 1500);
+    }
+
+    // ── PROGRESS ────────────────────────────────────────────
+    async function pollStatus(jobId) {
+      let data;
+      try { const r = await fetch(`/status/${jobId}`); data = await r.json(); } catch { return; }
+      const pct = data.progress || 0;
+      setProgress(data.message, pct, data.elapsed || 0);
+      updateLog(data.log || []);
+      if (pct > 0) runCheckpoints.push({ pct, elapsed: data.elapsed || 0 });
+      if (data.status === 'review') {
+        clearInterval(pollInterval);
+        saveRun(runCheckpoints);
+        window._videoTitle = data.video_title || '';
+        showReview(data.clips);
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        show('formScreen');
+        document.getElementById('startBtn').disabled = false;
+        const el = document.getElementById('errorMsg');
+        el.textContent = 'Erreur : ' + data.message;
+        el.style.display = 'block';
+      }
+    }
+
+    function setProgress(msg, pct, elapsed) {
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPct').textContent = pct + ' %';
+      document.getElementById('progressStep').textContent = msg;
+      const etaEl = document.getElementById('progressEta');
+      if (pct > 5 && elapsed > 2) {
+        const rem = predictRemaining(pct, elapsed);
+        etaEl.textContent = (rem != null && rem > 3) ? `~${fmt(rem)} restantes` : 'Presque terminé...';
+      } else { etaEl.textContent = ''; }
+    }
+
+    function updateLog(entries) {
+      const c = document.getElementById('stepLog');
+      if (!entries.length) return;
+      c.innerHTML = '';
+      entries.forEach((e, i) => {
+        const d = document.createElement('div');
+        d.className = 'log-entry' + (i === entries.length - 1 ? ' latest' : '');
+        d.innerHTML = `<span class="log-time">${fmt(e.t)}</span><span>${esc(e.msg)}</span>`;
+        c.appendChild(d);
+      });
+      c.scrollTop = c.scrollHeight;
+    }
+
+    // ── BUILD REVIEW ────────────────────────────────────────
+    function showReview(clips) {
+      clipsData = clips;
+      // Sauvegarde dans l'historique
+      const jobData = clipsData[0] ? {} : {};
+      upsertHistory({
+        job_id: currentJobId,
+        video_title: window._videoTitle || currentJobId,
+        clip_count: clips.length,
+        timestamp: Date.now(),
+        status: 'review',
+      });
+      renderHistory();
+
+      const grid = document.getElementById('clipsGrid');
+      grid.innerHTML = '';
+
+      clips.forEach((clip, idx) => {
+        const titles = clip.titles || [clip.rendered_title || 'TITRE'];
+        pendingChanges[clip.clip_id] = { ds: 0, de: 0, titleChanged: false };
+
+        const chipsHtml = titles.map((t, i) => `
+          <button class="title-chip${i === 0 ? ' active' : ''}"
+                  onclick="selectChip('${clip.clip_id}', this)"
+                  data-title="${escA(t)}">${esc(t)}</button>`).join('');
+
+        const card = document.createElement('div');
+        card.className = 'clip-card selected';
+        card.id = `card-${clip.clip_id}`;
+        card.innerHTML = `
+          <div class="clip-video-wrap">
+            <video controls preload="metadata" id="vid-${clip.clip_id}"
+                   src="/preview/${currentJobId}/${clip.filename}"></video>
+            <div class="clip-checkbox-wrap">
+              <input type="checkbox" id="chk-${clip.clip_id}" checked
+                     onchange="toggleCard('${clip.clip_id}', this.checked)" />
+            </div>
+            <div class="pending-badge">Modifié</div>
+            <div class="clip-overlay" id="overlay-${clip.clip_id}">
+              <div class="spinner"></div>
+              <span>Traitement...</span>
+            </div>
+          </div>
+
+          <div class="clip-body">
+            <p class="clip-num">Clip ${idx + 1}</p>
+
+            <div>
+              <p class="field-label">Titre — choisir une suggestion</p>
+              <div class="title-chips" id="chips-${clip.clip_id}">${chipsHtml}</div>
+            </div>
+
+            <div>
+              <p class="field-label">Ou saisir un titre personnalisé</p>
+              <input class="clip-title-input" type="text"
+                     id="title-${clip.clip_id}"
+                     value="${escA(titles[0])}" maxlength="60"
+                     oninput="onTitleInput('${clip.clip_id}')" />
+            </div>
+
+            <p class="parts-badge" id="parts-${clip.clip_id}"></p>
+
+            <div class="applied-tags" id="applied-${clip.clip_id}"></div>
+
+            <div class="ext-section">
+              <p class="field-label">Modifier la durée du clip</p>
+              <div class="ext-grid">
+
+                <div class="ext-col">
+                  <span class="ext-col-label">⟵ Début du clip</span>
+                  <div class="ext-col-btns">
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="addDelta('${clip.clip_id}','ds',-5)"
+                            title="Avancer le début de 5s (clip plus court au début)">−5s</button>
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="addDelta('${clip.clip_id}','ds',5)"
+                            title="Reculer le début de 5s (5s de plus au début)">+5s</button>
+                  </div>
+                  <span class="ext-val" id="ds-${clip.clip_id}">Inchangé</span>
+                </div>
+
+                <div class="ext-col">
+                  <span class="ext-col-label">Fin du clip ⟶</span>
+                  <div class="ext-col-btns">
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="addDelta('${clip.clip_id}','de',-5)"
+                            title="Avancer la fin de 5s (clip plus court à la fin)">−5s</button>
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="addDelta('${clip.clip_id}','de',5)"
+                            title="Reculer la fin de 5s (5s de plus à la fin)">+5s</button>
+                  </div>
+                  <span class="ext-val" id="de-${clip.clip_id}">Inchangé</span>
+                </div>
+
+              </div>
+            </div>
+          </div>`;
+        grid.appendChild(card);
+      });
+
+      updateSelectedCount();
+
+      // Sync "Numéroter les parties" preference from form
+      const formPref = document.getElementById('partsChkForm').checked;
+      const partsChk = document.getElementById('partsChk');
+      partsChk.checked = formPref;
+      document.getElementById('partsToggle').classList.toggle('on', formPref);
+      if (formPref) { updatePartsUI(); refreshApplyBtn(); }
+
+      show('reviewScreen');
+    }
+
+    // ── TITLE ────────────────────────────────────────────────
+    function selectChip(clipId, el) {
+      document.querySelectorAll(`#chips-${clipId} .title-chip`).forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const input = document.getElementById(`title-${clipId}`);
+      input.value = el.dataset.title;
+      input.classList.remove('custom');
+      checkTitleChanged(clipId);
+    }
+
+    function onTitleInput(clipId) {
+      document.querySelectorAll(`#chips-${clipId} .title-chip`).forEach(c => c.classList.remove('active'));
+      document.getElementById(`title-${clipId}`).classList.add('custom');
+      checkTitleChanged(clipId);
+    }
+
+    function checkTitleChanged(clipId) {
+      const meta = clipsData.find(c => c.clip_id === clipId);
+      if (!meta) return;
+      const currentTitle = document.getElementById(`title-${clipId}`)?.value.trim().toUpperCase() || '';
+      pendingChanges[clipId].titleChanged = currentTitle !== meta.rendered_title;
+      refreshPendingState(clipId);
+    }
+
+    // ── EXTENSION ────────────────────────────────────────────
+    function addDelta(clipId, key, amount) {
+      const d = pendingChanges[clipId];
+      d[key] = (d[key] || 0) + amount;
+      refreshExtVal(clipId, key);
+      refreshPendingState(clipId);
+    }
+
+    function refreshExtVal(clipId, key) {
+      const val = pendingChanges[clipId][key] || 0;
+      const el  = document.getElementById(`${key}-${clipId}`);
+      if (!el) return;
+      if (val === 0) {
+        el.textContent = 'Inchangé';
+        el.classList.remove('nonzero');
+      } else {
+        el.textContent = (val > 0 ? '+' : '') + val + 's';
+        el.classList.add('nonzero');
+      }
+    }
+
+    // ── PENDING STATE ────────────────────────────────────────
+    function refreshPendingState(clipId) {
+      const d = pendingChanges[clipId];
+      const hasPending = d.ds !== 0 || d.de !== 0 || d.titleChanged;
+      const card = document.getElementById(`card-${clipId}`);
+      if (card && card.classList.contains('selected')) {
+        card.classList.toggle('pending', hasPending);
+      }
+      refreshApplyBtn();
+    }
+
+    function refreshApplyBtn() {
+      const partsOn = document.getElementById('partsChk').checked;
+      const anyPending = partsOn
+        ? selectedClips().length > 0    // parties activées → tous les clips sélectionnés sont "en attente"
+        : clipsData.some(c => {
+            const d = pendingChanges[c.clip_id];
+            return d && (d.ds !== 0 || d.de !== 0 || d.titleChanged);
+          });
+      document.getElementById('applyBtn').disabled = !anyPending;
+    }
+
+    // ── CARD SELECTION ───────────────────────────────────────
+    function toggleCard(clipId, checked) {
+      const card = document.getElementById(`card-${clipId}`);
+      card.classList.toggle('selected', checked);
+      card.classList.toggle('deselected', !checked);
+      if (!checked) card.classList.remove('pending');
+      updateSelectedCount();
+      if (document.getElementById('partsChk').checked) updatePartsUI();
+    }
+
+    function selectAll(checked) {
+      clipsData.forEach(c => {
+        const chk = document.getElementById(`chk-${c.clip_id}`);
+        if (chk) { chk.checked = checked; toggleCard(c.clip_id, checked); }
+      });
+    }
+
+    function updateSelectedCount() {
+      document.getElementById('selectedCount').textContent = selectedClips().length;
+      document.getElementById('finalizeBtn').disabled = selectedClips().length === 0;
+      refreshApplyBtn();
+    }
+
+    function selectedClips() {
+      return clipsData.filter(c => {
+        const chk = document.getElementById(`chk-${c.clip_id}`);
+        return chk && chk.checked;
+      });
+    }
+
+    // ── PARTS NUMBERING ──────────────────────────────────────
+    function togglePartsForm(e) {
+      e.preventDefault();
+      const chk = document.getElementById('partsChkForm');
+      chk.checked = !chk.checked;
+      document.getElementById('partsToggleForm').classList.toggle('on', chk.checked);
+    }
+
+    function toggleParts(e) {
+      e.preventDefault();
+      const chk = document.getElementById('partsChk');
+      chk.checked = !chk.checked;
+      updatePartsUI();
+      refreshApplyBtn();
+    }
+
+    function updatePartsUI() {
+      const on  = document.getElementById('partsChk').checked;
+      document.getElementById('partsToggle').classList.toggle('on', on);
+      const sel = selectedClips();
+      clipsData.forEach(clip => {
+        const badge = document.getElementById(`parts-${clip.clip_id}`);
+        if (!badge) return;
+        if (on) {
+          const pos = sel.findIndex(c => c.clip_id === clip.clip_id);
+          badge.textContent = pos >= 0 ? `Partie ${pos + 1}/${sel.length}` : '';
+          badge.classList.toggle('visible', pos >= 0);
+        } else {
+          badge.classList.remove('visible');
+        }
+      });
+    }
+
+    // ── APPLY ALL ────────────────────────────────────────────
+    let applyPollInterval = null;
+    let applyChangesSnapshot = [];  // saved to use when results come back
+    let applyStartTime = null;
+
+    async function applyAll() {
+      const partsOn = document.getElementById('partsChk').checked;
+      const sel = selectedClips();
+      const changes = [];
+
+      if (partsOn) {
+        // Toutes les clips sélectionnées repassent, avec la box partie séparée
+        sel.forEach((clip, idx) => {
+          const d = pendingChanges[clip.clip_id] || { ds: 0, de: 0 };
+          const titleEl = document.getElementById(`title-${clip.clip_id}`);
+          const title = (titleEl?.value.trim() || clip.rendered_title).toUpperCase();
+          changes.push({
+            clip_id: clip.clip_id,
+            title,
+            delta_start: d.ds,
+            delta_end: d.de,
+            part_label: `PARTIE ${idx + 1}/${sel.length}`,
+            _titleChanged: title !== clip.rendered_title,
+          });
+        });
+      } else {
+        clipsData.forEach(clip => {
+          const d = pendingChanges[clip.clip_id];
+          if (!d || (d.ds === 0 && d.de === 0 && !d.titleChanged)) return;
+          const titleEl = document.getElementById(`title-${clip.clip_id}`);
+          const title = (titleEl?.value.trim() || clip.rendered_title).toUpperCase();
+          changes.push({ clip_id: clip.clip_id, title, delta_start: d.ds, delta_end: d.de, _titleChanged: true });
+        });
+      }
+      if (!changes.length) return;
+
+      applyChangesSnapshot = changes;
+      applyStartTime = Date.now();
+
+      // Build modal clip list
+      const listEl = document.getElementById('applyClipList');
+      listEl.innerHTML = '';
+      changes.forEach((ch, i) => {
+        const hasDelta = ch.delta_start !== 0 || ch.delta_end !== 0;
+        const label = hasDelta          ? 'Re-découpe complète'
+                    : ch._titleChanged  ? 'Nouveau titre'
+                    : ch.part_label     ? 'Numérotation des parties'
+                    :                     'Titre seul';
+        const row = document.createElement('div');
+        row.className = 'apply-clip-row';
+        row.id = `apply-row-${ch.clip_id}`;
+        row.innerHTML = `<div class="apply-clip-dot"></div>
+          <span><strong>${ch.clip_id}</strong> — ${label}</span>`;
+        listEl.appendChild(row);
+      });
+
+      document.getElementById('applyModalSub').textContent = `0 / ${changes.length} clip(s) traité(s)`;
+      document.getElementById('applyStepText').textContent = '';
+      document.getElementById('applyProgressFill').style.width = '0%';
+      document.getElementById('applyProgressPct').textContent = '0 %';
+      document.getElementById('applyEta').textContent = '';
+      document.getElementById('applyBackdrop').classList.add('visible');
+
+      document.getElementById('applyBtn').disabled = true;
+      document.getElementById('finalizeBtn').disabled = true;
+
+      // Show overlay on modified cards
+      changes.forEach(ch => document.getElementById(`overlay-${ch.clip_id}`)?.classList.add('visible'));
+
+      try {
+        await fetch(`/apply-batch/${currentJobId}`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ changes }),
+        });
+      } catch {
+        dismissApplyModal('Erreur réseau lors du lancement.');
+        return;
+      }
+
+      applyPollInterval = setInterval(pollApplyStatus, 1200);
+    }
+
+    async function pollApplyStatus() {
+      let data;
+      try { const r = await fetch(`/apply-status/${currentJobId}`); data = await r.json(); }
+      catch { return; }
+
+      const pct     = data.progress || 0;
+      const elapsed = data.elapsed  || 0;
+      const done    = data.done_count || 0;
+      const total   = data.total || 1;
+
+      document.getElementById('applyProgressFill').style.width = pct + '%';
+      document.getElementById('applyProgressPct').textContent  = pct + ' %';
+      document.getElementById('applyStepText').textContent = data.message || '';
+      document.getElementById('applyModalSub').textContent = `${done} / ${total} clip(s) traité(s)`;
+
+      // ETA — simple per-clip estimate
+      const etaEl = document.getElementById('applyEta');
+      if (done > 0 && done < total) {
+        const perClip = elapsed / done;
+        const rem = perClip * (total - done);
+        etaEl.textContent = rem > 2 ? `~${fmt(rem)} restantes` : 'Presque terminé...';
+      } else { etaEl.textContent = ''; }
+
+      // Update per-clip rows
+      (data.log || []).forEach(entry => {
+        const match = entry.msg.match(/\[clip (\d+)\//);
+        if (!match) return;
+        const idx = parseInt(match[1]) - 1;
+        if (idx >= 0 && idx < applyChangesSnapshot.length) {
+          const cid = applyChangesSnapshot[idx].clip_id;
+          document.querySelectorAll('.apply-clip-row').forEach((r, i) => {
+            if (i < idx) r.className = 'apply-clip-row done';
+            else if (i === idx) r.className = 'apply-clip-row active';
+          });
+        }
+      });
+
+      if (data.status === 'done') {
+        clearInterval(applyPollInterval);
+        // Mark all rows done
+        document.querySelectorAll('.apply-clip-row').forEach(r => r.className = 'apply-clip-row done');
+        document.getElementById('applyEta').textContent = '';
+        setTimeout(() => finishApply(data.results || []), 600);
+      } else if (data.status === 'error') {
+        clearInterval(applyPollInterval);
+        dismissApplyModal('Erreur : ' + data.message);
+      }
+    }
+
+    function finishApply(results) {
+      dismissApplyModal(null);
+
+      results.forEach(r => {
+        const meta = clipsData.find(c => c.clip_id === r.clip_id);
+        const change = applyChangesSnapshot.find(c => c.clip_id === r.clip_id);
+
+        if (meta) {
+          meta.rendered_title = r.rendered_title;
+          if (r.clip_start != null) meta.clip_start = r.clip_start;
+          if (r.clip_end   != null) meta.clip_end   = r.clip_end;
+        }
+
+        // Reset pending
+        pendingChanges[r.clip_id] = { ds: 0, de: 0, titleChanged: false };
+        refreshExtVal(r.clip_id, 'ds');
+        refreshExtVal(r.clip_id, 'de');
+
+        // Refresh video
+        const vid = document.getElementById(`vid-${r.clip_id}`);
+        const filename = meta?.filename;
+        if (vid && filename) { vid.src = `/preview/${currentJobId}/${filename}?t=${Date.now()}`; vid.load(); }
+
+        // Remove overlays/badges
+        document.getElementById(`overlay-${r.clip_id}`)?.classList.remove('visible');
+        document.getElementById(`card-${r.clip_id}`)?.classList.remove('pending');
+
+        // Show applied change badges
+        if (change) showAppliedBadges(r.clip_id, change, r.rendered_title);
+      });
+
+      document.getElementById('finalizeStatus').textContent = `${results.length} clip(s) mis à jour.`;
+      document.getElementById('applyBtn').disabled = true;
+      document.getElementById('finalizeBtn').disabled = selectedClips().length === 0;
+    }
+
+    function dismissApplyModal(errMsg) {
+      document.getElementById('applyBackdrop').classList.remove('visible');
+      applyChangesSnapshot.forEach(ch =>
+        document.getElementById(`overlay-${ch.clip_id}`)?.classList.remove('visible')
+      );
+      if (errMsg) {
+        document.getElementById('finalizeStatus').textContent = errMsg;
+        document.getElementById('applyBtn').disabled = false;
+        document.getElementById('finalizeBtn').disabled = selectedClips().length === 0;
+      }
+    }
+
+    function showAppliedBadges(clipId, change, newTitle) {
+      const container = document.getElementById(`applied-${clipId}`);
+      if (!container) return;
+      const tags = [];
+      if (change.delta_start > 0) tags.push(`+${change.delta_start}s au début`);
+      if (change.delta_start < 0) tags.push(`${change.delta_start}s au début`);
+      if (change.delta_end > 0)   tags.push(`+${change.delta_end}s à la fin`);
+      if (change.delta_end < 0)   tags.push(`${change.delta_end}s à la fin`);
+      if (change.titleChanged)  tags.push('Titre modifié');
+      if (change.part_label)    tags.push(change.part_label);
+      if (tags.length === 0) return;
+      container.innerHTML = tags.map(t => `<span class="change-tag">${t}</span>`).join('');
+      container.classList.add('visible');
+    }
+
+    // ── FINALIZE ────────────────────────────────────────────
+    async function finalize() {
+      const btn       = document.getElementById('finalizeBtn');
+      const applyBtn  = document.getElementById('applyBtn');
+      const statusEl  = document.getElementById('finalizeStatus');
+      btn.disabled = true; applyBtn.disabled = true;
+      btn.textContent = 'Génération...';
+
+      const selections = selectedClips().map(clip => ({
+        clip_id: clip.clip_id,
+        title: (document.getElementById(`title-${clip.clip_id}`)?.value.trim() || clip.rendered_title).toUpperCase(),
+      }));
+
+      statusEl.textContent = `Finalisation de ${selections.length} clip(s)...`;
+
+      let res;
+      try {
+        res = await fetch(`/finalize/${currentJobId}`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ selections }),
+        });
+      } catch {
+        statusEl.textContent = 'Erreur réseau';
+        btn.disabled = false; btn.textContent = 'Télécharger la sélection';
+        refreshApplyBtn();
+        return;
+      }
+
+      if (!res.ok) {
+        const e = await res.json();
+        statusEl.textContent = 'Erreur : ' + (e.detail || 'inconnue');
+        btn.disabled = false; btn.textContent = 'Télécharger la sélection';
+        refreshApplyBtn();
+        return;
+      }
+
+      const { download_url } = await res.json();
+      statusEl.textContent = 'Archive prête !';
+      window.location.href = download_url;
+      btn.disabled = false; btn.textContent = 'Télécharger la sélection';
+      refreshApplyBtn();
+      upsertHistory({ job_id: currentJobId, video_title: window._videoTitle || currentJobId, clip_count: clipsData.length, timestamp: Date.now(), status: 'done' });
+      renderHistory();
+      showCaptionPanel(selections);
+    }
+
+    // ── CAPTION PANEL ────────────────────────────────────────
+    function showCaptionPanel(selections) {
+      const panel = document.getElementById('captionList');
+      panel.innerHTML = '';
+
+      selections.forEach((sel, idx) => {
+        const clip = clipsData.find(c => c.clip_id === sel.clip_id);
+        if (!clip) return;
+
+        const title   = sel.title || clip.rendered_title || `Clip ${idx + 1}`;
+        const caption = clip.caption || '';
+        if (!caption) return;
+
+        const card = document.createElement('div');
+        card.className = 'caption-card';
+        card.innerHTML = `
+          <div class="caption-card-title">Clip ${idx + 1} &mdash; <strong>${title}</strong></div>
+          <textarea class="caption-textarea" id="cap-${sel.clip_id}" readonly>${caption}</textarea>
+          <button class="copy-btn" onclick="copyCaption('${sel.clip_id}', this)">Copier</button>
+        `;
+        panel.appendChild(card);
+      });
+
+      if (panel.children.length === 0) return; // pas de captions
+      document.getElementById('captionBackdrop').classList.add('visible');
+    }
+
+    function copyCaption(clipId, btn) {
+      const ta = document.getElementById(`cap-${clipId}`);
+      navigator.clipboard.writeText(ta.value).then(() => {
+        btn.textContent = 'Copié ✓';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    function closeCaptionPanel() {
+      document.getElementById('captionBackdrop').classList.remove('visible');
+    }
+
+    // Init
+    renderHistory();
+  </script>
+
+  <!-- ── CAPTION PANEL ──────────────────────────────────────── -->
+  <div class="caption-backdrop" id="captionBackdrop" onclick="if(event.target===this)closeCaptionPanel()">
+    <div class="caption-panel">
+      <div class="caption-panel-header">
+        <h3>Prêt à poster</h3>
+        <button class="close-btn" onclick="closeCaptionPanel()">Fermer</button>
+      </div>
+      <p style="color:var(--muted);font-size:0.85rem;margin:0">
+        Copie la description pour chaque clip et colle-la directement sur TikTok.
+      </p>
+      <div id="captionList"></div>
+    </div>
+  </div>
+</body>
+</html>
